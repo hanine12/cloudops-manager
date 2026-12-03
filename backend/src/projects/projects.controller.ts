@@ -7,11 +7,13 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
+import { QueryProjectsDto } from './dto/query-projects.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 import { ProjectsService } from './projects.service.js';
 
@@ -23,8 +25,8 @@ export class ProjectsController {
 
   // No @Roles on reads: any logged-in user (Viewer included) can read.
   @Get()
-  findAll() {
-    return this.projectsService.findAll();
+  findAll(@Query() query: QueryProjectsDto) {
+    return this.projectsService.findAll(query);
   }
 
   @Get(':id')
