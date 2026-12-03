@@ -16,7 +16,9 @@ async function bootstrap() {
   );
 
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.enableCors({ origin: 'http://localhost:3000', credentials: true });
+  app.enableCors({
+  origin: (process.env.FRONTEND_URL ?? 'http://localhost:3000').split(','),
+});
 
   const config = new DocumentBuilder()
     .setTitle('CloudOps Manager API')
