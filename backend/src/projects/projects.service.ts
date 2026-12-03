@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { paginationMeta } from '../common/utils/pagination.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
+import { QueryProjectsDto } from './dto/query-projects.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 
 // Counts shown with every project (no extra queries from the client).
@@ -16,11 +19,34 @@ export class ProjectsService {
     return this.prisma.project.create({ data: dto, include: withCounts });
   }
 
-  findAll() {
-    return this.prisma.project.findMany({
-      include: withCounts,
-      orderBy: { id: 'asc' },
-    });
+  async findAll(query: QueryProjectsDto) {
+    const { page, limit, search, status } = query;
+
+    const where: Prisma.ProjectWhereInput = {
+      ...(status ? { status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { description: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    // One transaction: the page of results and the total count.
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.project.findMany({
+        where,
+        include: withCounts,
+        orderBy: { id: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.project.count({ where }),
+    ]);
+
+    return { data, meta: paginationMeta(total, page, limit) };
   }
 
   async findOne(id: number) {
