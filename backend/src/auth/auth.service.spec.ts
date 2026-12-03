@@ -28,7 +28,7 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    jwt.sign.mockReturnValue('signed.token');
+    jwt.sign.mockReturnValue('wrong.token');
     service = new AuthService(
       prisma as unknown as PrismaService,
       jwt as unknown as JwtService,
