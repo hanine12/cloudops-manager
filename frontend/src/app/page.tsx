@@ -1,13 +1,6 @@
-import { ApiStatus } from '@/components/api-status';
+import { redirect } from 'next/navigation';
 
+// The proxy sends logged-out users to /login before this ever runs.
 export default function Home() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
-      <h1 className="text-3xl font-bold">CloudOps Manager</h1>
-      <p className="text-muted-foreground">
-        Manage your projects, servers and applications in one place.
-      </p>
-      <ApiStatus />
-    </main>
-  );
+  redirect('/dashboard');
 }
