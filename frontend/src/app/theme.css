@@ -1,0 +1,95 @@
+/* Grafana-inspired dark theme.
+   Imported AFTER globals.css in layout.tsx so these values win. */
+
+:root,
+.dark {
+  color-scheme: dark;
+  --radius: 0.25rem;
+
+  /* surfaces */
+  --background: #111217;
+  --foreground: #ccccdc;
+  --card: #181b1f;
+  --card-foreground: #ccccdc;
+  --popover: #22252b;
+  --popover-foreground: #ccccdc;
+
+  /* actions */
+  --primary: #3d71d9;
+  --primary-foreground: #ffffff;
+  --secondary: #22252b;
+  --secondary-foreground: #ccccdc;
+  --accent: #2c3039;
+  --accent-foreground: #ffffff;
+  --destructive: #e02f44;
+
+  /* text, borders, inputs */
+  --muted: #22252b;
+  --muted-foreground: #8e8e9e;
+  --border: rgba(204, 204, 220, 0.14);
+  --input: rgba(204, 204, 220, 0.2);
+  --ring: #5794f2;
+
+  /* charts (used from week 6) */
+  --chart-1: #5794f2;
+  --chart-2: #73bf69;
+  --chart-3: #ff9830;
+  --chart-4: #b877d9;
+  --chart-5: #f2495c;
+
+  --sidebar: #111217;
+  --sidebar-foreground: #ccccdc;
+  --sidebar-primary: #3d71d9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #22252b;
+  --sidebar-accent-foreground: #ccccdc;
+  --sidebar-border: rgba(204, 204, 220, 0.14);
+  --sidebar-ring: #5794f2;
+
+  /* classic series colours, used for status */
+  --g-green: #73bf69;
+  --g-red: #f2495c;
+  --g-orange: #ff9830;
+  --g-yellow: #fade2a;
+  --g-blue: #5794f2;
+  --g-purple: #b877d9;
+  --g-gray: #8e8e9e;
+}
+
+body {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  background: var(--background);
+}
+
+h1 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Grafana-style tables: small uppercase headers, subtle row hover. */
+table thead th {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-foreground);
+}
+
+table tbody tr {
+  transition: background-color 0.12s;
+}
+
+table tbody tr:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--g-blue) 40%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(204, 204, 220, 0.25) transparent;
+}
