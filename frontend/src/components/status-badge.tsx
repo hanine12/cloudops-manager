@@ -1,19 +1,25 @@
-const STYLES: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
-  ONLINE: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
-  OFFLINE: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
-  MAINTENANCE:
-    'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  ARCHIVED: 'bg-muted text-muted-foreground',
+import { tint } from '@/lib/tint';
+
+const COLORS: Record<string, string> = {
+  ACTIVE: 'var(--g-green)',
+  ONLINE: 'var(--g-green)',
+  OFFLINE: 'var(--g-red)',
+  MAINTENANCE: 'var(--g-orange)',
+  ARCHIVED: 'var(--g-gray)',
 };
 
 export function StatusBadge({ status }: { status: string }) {
+  const color = COLORS[status] ?? 'var(--g-gray)';
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-        STYLES[status] ?? 'bg-muted text-muted-foreground'
-      }`}
+      className="inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium"
+      style={{ color, backgroundColor: tint(color, 14) }}
     >
+      <span
+        aria-hidden="true"
+        className="size-1.5 rounded-full"
+        style={{ backgroundColor: color }}
+      />
       {status}
     </span>
   );

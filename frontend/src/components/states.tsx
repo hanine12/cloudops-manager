@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { tint } from '@/lib/tint';
+
+const redBox = {
+  color: 'var(--g-red)',
+  borderColor: tint('var(--g-red)', 40),
+  backgroundColor: tint('var(--g-red)', 10),
+};
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
@@ -25,13 +32,23 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+      className="flex flex-col items-start gap-3 rounded-md border p-4 text-sm"
+      style={redBox}
     >
       <p>{message}</p>
       <Button variant="outline" size="sm" onClick={onRetry}>
         Try again
       </Button>
     </div>
+  );
+}
+
+// Inline error line for forms (login, register).
+export function FormError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="rounded-md border px-3 py-2 text-sm" style={redBox}>
+      {message}
+    </p>
   );
 }
 
