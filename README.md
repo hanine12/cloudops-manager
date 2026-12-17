@@ -1,12 +1,72 @@
 # CloudOps Manager
 
-Web platform to manage projects, servers and applications, monitor CPU/RAM metrics, and handle alerts.
+![CI](https://github.com/hanine12/cloudops-manager/actions/workflows/ci.yml/badge.svg)
 
-## Stack
-NestJS, Next.js, PostgreSQL, Prisma, Docker
+## Run with Docker
 
-## Team
-- Hanine Hosni
+The whole platform (PostgreSQL, API and web app) starts with one command. You only need Docker.
 
-## Documentation
-See the `docs/` folder.
+### 1. Get the code
+
+```bash
+git clone https://github.com/hanine12/cloudops-manager.git
+cd cloudops-manager
+```
+
+### 2. Create the `.env` file
+
+```bash
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+```
+
+Open `.env` and replace the two secrets: `POSTGRES_PASSWORD` (letters and digits only) and `JWT_SECRET` (a long random string). Never commit this file.
+
+### 3. Start everything
+
+```bash
+docker compose up --build -d
+```
+
+The first start takes a few minutes. The database schema is created and the demo data is loaded automatically.
+
+### 4. Open the app
+
+| What | Where |
+|---|---|
+| Web app | http://localhost:3000 |
+| API | http://localhost:4000 |
+| Swagger (API docs) | http://localhost:4000/api |
+
+Demo accounts (password for all three: `Password123!`):
+
+| Role | Email | Can do |
+|---|---|---|
+| Admin | admin@cloudops.com | Everything, including deletes and user management |
+| DevOps | devops@cloudops.com | Read, create and edit projects and servers |
+| Viewer | viewer@cloudops.com | Read only |
+
+These accounts are for the demo only. Change the passwords before any real use.
+
+### Useful commands
+
+```bash
+docker compose ps                 # state of the services
+docker compose logs -f api        # follow the API logs
+docker compose down               # stop (the data is kept)
+docker compose down -v            # stop and delete the database
+```
+
+### Run the published images
+
+Every merge to `main` publishes ready-to-run images to GitHub Container Registry. To run a published version without building (for example `0.1.0`):
+
+```bash
+IMAGE_TAG=0.1.0 docker compose pull
+IMAGE_TAG=0.1.0 docker compose up -d --no-build
+```
+
+## CI/CD
+
+- Every pull request runs: backend lint, tests and build, frontend lint and build, and a Docker smoke test that starts the whole stack and logs in.
+- Merging to `main` builds and publishes the backend and frontend images to `ghcr.io/hanine12`.
+- Releases are tagged `vX.Y.Z`.

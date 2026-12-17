@@ -1,16 +1,64 @@
+name: cloudops
+
 services:
-  postgres:
-    image: postgres:16
-    container_name: cloudops-db
+  # ---------- PostgreSQL, with a named volume so data survives restarts ----------
+  db:
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: cloudops
-      POSTGRES_PASSWORD: cloudops
-      POSTGRES_DB: cloudops
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-cloudops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-cloudops}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------- One-shot job: apply migrations, then seed if the database is empty ----------
+  migrate:
+    build: ./backend
+    image: ghcr.io/hanine12/cloudops-backend:${IMAGE_TAG:-dev}
+    command: ["sh", "-c", "npx prisma migrate deploy && node docker/seed-if-empty.mjs"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cloudops}?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------- NestJS API ----------
+  api:
+    build: ./backend
+    image: ghcr.io/hanine12/cloudops-backend:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cloudops}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      PORT: "4000"
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # ---------- Next.js frontend ----------
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    image: ghcr.io/hanine12/cloudops-frontend:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
