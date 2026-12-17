@@ -1,0 +1,10 @@
+node_modules
+.next
+coverage
+.git
+.gitignore
+.vscode
+.env
+.env.*
+Dockerfile
+.dockerignore
