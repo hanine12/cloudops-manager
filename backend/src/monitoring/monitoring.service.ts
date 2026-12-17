@@ -4,7 +4,7 @@ import { UpdateMonitoringDto } from './dto/update-monitoring.dto.js';
 
 @Injectable()
 export class MonitoringService {
-  create(createMonitoringDto: CreateMonitoringDto) {
+  create(_createMonitoringDto: CreateMonitoringDto) {
     return 'This action adds a new monitoring';
   }
 
@@ -16,7 +16,7 @@ export class MonitoringService {
     return `This action returns a #${id} monitoring`;
   }
 
-  update(id: number, updateMonitoringDto: UpdateMonitoringDto) {
+  update(id: number, _updateMonitoringDto: UpdateMonitoringDto) {
     return `This action updates a #${id} monitoring`;
   }
 

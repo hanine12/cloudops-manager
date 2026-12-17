@@ -4,7 +4,7 @@ import { UpdateAlertDto } from './dto/update-alert.dto.js';
 
 @Injectable()
 export class AlertsService {
-  create(createAlertDto: CreateAlertDto) {
+  create(_createAlertDto: CreateAlertDto) {
     return 'This action adds a new alert';
   }
 
@@ -16,7 +16,7 @@ export class AlertsService {
     return `This action returns a #${id} alert`;
   }
 
-  update(id: number, updateAlertDto: UpdateAlertDto) {
+  update(id: number, _updateAlertDto: UpdateAlertDto) {
     return `This action updates a #${id} alert`;
   }
 
