@@ -1,34 +1,57 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
+import { Roles } from '../common/decorators/roles.decorator.js';
 import { ApplicationsService } from './applications.service.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
+import { QueryApplicationsDto } from './dto/query-applications.dto.js';
 import { UpdateApplicationDto } from './dto/update-application.dto.js';
 
+@ApiTags('applications')
+@ApiBearerAuth()
 @Controller('applications')
 export class ApplicationsController {
   constructor(private readonly applicationsService: ApplicationsService) {}
 
-  @Post()
-  create(@Body() createApplicationDto: CreateApplicationDto) {
-    return this.applicationsService.create(createApplicationDto);
-  }
-
+  // No @Roles on reads: any logged-in user (Viewer included) can read.
   @Get()
-  findAll() {
-    return this.applicationsService.findAll();
+  findAll(@Query() query: QueryApplicationsDto) {
+    return this.applicationsService.findAll(query);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.applicationsService.findOne(+id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.applicationsService.findOne(id);
   }
 
+  @Roles(Role.ADMIN, Role.DEVOPS)
+  @Post()
+  create(@Body() dto: CreateApplicationDto) {
+    return this.applicationsService.create(dto);
+  }
+
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateApplicationDto: UpdateApplicationDto) {
-    return this.applicationsService.update(+id, updateApplicationDto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateApplicationDto,
+  ) {
+    return this.applicationsService.update(id, dto);
   }
 
+  @Roles(Role.ADMIN)
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.applicationsService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.applicationsService.remove(id);
   }
 }

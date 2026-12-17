@@ -10,6 +10,7 @@ import { MonitoringModule } from './monitoring/monitoring.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { EnvironmentsModule } from './environments/environments.module.js';
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
