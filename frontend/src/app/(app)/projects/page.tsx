@@ -1,13 +1,11 @@
 'use client';
 
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
+import { DeleteButton } from '@/components/delete-button';
 import { Pagination } from '@/components/pagination';
+import { ProjectFormDialog } from '@/components/project-form';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/states';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -22,13 +20,13 @@ import type { Paginated, Project } from '@/lib/types';
 const PAGE_SIZE = 10;
 
 export default function ProjectsPage() {
-  const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Project | null>(null);
   const debouncedSearch = useDebounce(search);
 
   const { data, isPending, isFetching, error, refetch } = useQuery({
@@ -49,29 +47,9 @@ export default function ProjectsPage() {
     placeholderData: keepPreviousData,
   });
 
-  const remove = useMutation({
-    mutationFn: (id: number) => api.delete(`/projects/${id}`),
-    onSuccess: () => {
-      setActionError(null);
-      // If we just deleted the last row of a page, step back one page.
-      if ((data?.data.length ?? 0) <= 1 && page > 1) setPage(page - 1);
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['servers'] });
-      queryClient.invalidateQueries({ queryKey: ['count'] });
-    },
-    onError: (err) => setActionError(errorMessage(err)),
-  });
-
-  function onDelete(project: Project) {
-    if (
-      !window.confirm(
-        `Delete "${project.name}" and all its servers? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
-    setActionError(null);
-    remove.mutate(project.id);
+  // If we just deleted the last row of a page, step back one page.
+  function afterDelete() {
+    if ((data?.data.length ?? 0) <= 1 && page > 1) setPage(page - 1);
   }
 
   const showActions = canWrite(user?.role) || canDelete(user?.role);
@@ -107,7 +85,12 @@ export default function ProjectsPage() {
             {data.data.map((project) => (
               <tr key={project.id}>
                 <td className="px-4 py-3">
-                  <div className="font-medium">{project.name}</div>
+                  <Link
+                    href={`/projects/${project.id}`}
+                    className="font-medium hover:text-primary hover:underline"
+                  >
+                    {project.name}
+                  </Link>
                   {project.description && (
                     <div className="text-xs text-muted-foreground">
                       {project.description}
@@ -129,21 +112,21 @@ export default function ProjectsPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          disabled
-                          title="Edit form arrives in v0.2"
+                          onClick={() => {
+                            setEditing(project);
+                            setFormOpen(true);
+                          }}
                         >
                           Edit
                         </Button>
                       )}
                       {canDelete(user?.role) && (
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          disabled={remove.isPending}
-                          onClick={() => onDelete(project)}
-                        >
-                          Delete
-                        </Button>
+                        <DeleteButton
+                          path={`/projects/${project.id}`}
+                          title="Delete project"
+                          message={`Delete "${project.name}" and all its servers, environments and applications? This cannot be undone.`}
+                          onDeleted={afterDelete}
+                        />
                       )}
                     </div>
                   </td>
@@ -166,7 +149,12 @@ export default function ProjectsPage() {
           </p>
         </div>
         {canWrite(user?.role) && (
-          <Button disabled title="Create form arrives in v0.2">
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
             New project
           </Button>
         )}
@@ -198,17 +186,17 @@ export default function ProjectsPage() {
         </select>
       </div>
 
-      {actionError && (
-        <p role="alert" className="text-sm text-red-600">
-          {actionError}
-        </p>
-      )}
-
       {content}
 
       {data && (
         <Pagination meta={data.meta} onPageChange={setPage} disabled={isFetching} />
       )}
+
+      <ProjectFormDialog
+        open={formOpen}
+        project={editing}
+        onClose={() => setFormOpen(false)}
+      />
     </div>
   );
 }
