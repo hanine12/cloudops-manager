@@ -11,6 +11,7 @@ import {
   IconMenu,
   IconProject,
   IconServer,
+  IconTeam,
 } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { useCurrentUser } from '@/hooks/use-current-user';
@@ -21,7 +22,8 @@ const NAV = [
   { href: '/dashboard', label: 'Dashboard', Icon: IconDashboard },
   { href: '/projects', label: 'Projects', Icon: IconProject },
   { href: '/servers', label: 'Servers', Icon: IconServer },
-   { href: '/applications', label: 'Applications', Icon: IconApp },
+  { href: '/applications', label: 'Applications', Icon: IconApp },
+  { href: '/teams', label: 'Teams', Icon: IconTeam },
 ];
 
 const ROLE_COLOR: Record<string, string> = {
