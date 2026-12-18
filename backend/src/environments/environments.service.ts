@@ -1,18 +1,8 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateEnvironmentDto } from './dto/create-environment.dto.js';
-import { QueryEnvironmentsDto } from './dto/query-environments.dto.js';
-
-// Every environment comes with its project name and its application count.
-const withRelations = {
-  project: { select: { id: true, name: true } },
-  _count: { select: { applications: true } },
-};
+import type { PrismaService } from '../prisma/prisma.service.js';
+import type { CreateEnvironmentDto } from './dto/create-environment.dto.js';
+import type { QueryEnvironmentsDto } from './dto/query-environments.dto.js';
 
 @Injectable()
 export class EnvironmentsService {
@@ -21,48 +11,36 @@ export class EnvironmentsService {
   async create(dto: CreateEnvironmentDto) {
     const project = await this.prisma.project.findUnique({
       where: { id: dto.projectId },
-      select: { id: true },
     });
+
     if (!project) {
       throw new NotFoundException(`Project ${dto.projectId} not found`);
     }
 
     try {
-      return await this.prisma.environment.create({
-        data: dto,
-        include: withRelations,
-      });
+      return await this.prisma.environment.create({ data: dto });
     } catch (error) {
-      // P2002 = unique constraint: one environment per name and project.
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException(
-          `Project ${dto.projectId} already has a ${dto.name} environment`,
-        );
+        throw new ConflictException('Environment already exists for this project');
       }
       throw error;
     }
   }
 
-  findAll(query: QueryEnvironmentsDto) {
-    const { projectId, name } = query;
+  findAll(filters: QueryEnvironmentsDto) {
     return this.prisma.environment.findMany({
       where: {
-        ...(projectId !== undefined ? { projectId } : {}),
-        ...(name ? { name } : {}),
+        ...(filters.projectId !== undefined && { projectId: filters.projectId }),
+        ...(filters.name !== undefined && { name: filters.name }),
       },
-      include: withRelations,
-      orderBy: [{ projectId: 'asc' }, { id: 'asc' }],
     });
   }
 
   async findOne(id: number) {
-    const environment = await this.prisma.environment.findUnique({
-      where: { id },
-      include: withRelations,
-    });
+    const environment = await this.prisma.environment.findUnique({ where: { id } });
     if (!environment) {
       throw new NotFoundException(`Environment ${id} not found`);
     }
@@ -70,9 +48,8 @@ export class EnvironmentsService {
   }
 
   async remove(id: number) {
-    await this.findOne(id); // 404 if it does not exist
-    // Cascade in schema.prisma also deletes the applications of this environment.
+    await this.findOne(id);
     await this.prisma.environment.delete({ where: { id } });
-    return { message: `Environment ${id} deleted` };
+    return { message: `Environment ${id} deleted successfully` };
   }
 }
