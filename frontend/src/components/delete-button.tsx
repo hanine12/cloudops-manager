@@ -9,17 +9,19 @@ import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/auth';
 import { invalidateData } from '@/lib/query';
 
-// A Delete button that opens its own confirmation dialog, calls
+// A destructive button that opens its own confirmation dialog, calls
 // DELETE <path>, then refreshes the cached data.
 export function DeleteButton({
   path,
   title,
   message,
+  label = 'Delete',
   onDeleted,
 }: {
   path: string;
   title: string;
   message: string;
+  label?: string; // "Delete" by default, "Remove" or "Unassign" elsewhere
   onDeleted?: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -44,7 +46,7 @@ export function DeleteButton({
           setOpen(true);
         }}
       >
-        Delete
+        {label}
       </Button>
 
       <Modal open={open} onClose={() => setOpen(false)} title={title}>
@@ -63,7 +65,7 @@ export function DeleteButton({
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
           >
-            {remove.isPending ? 'Deleting…' : 'Delete'}
+            {remove.isPending ? 'Working…' : label}
           </Button>
         </div>
       </Modal>
