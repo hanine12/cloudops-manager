@@ -3,9 +3,12 @@ import { tint } from '@/lib/tint';
 const COLORS: Record<string, string> = {
   ACTIVE: 'var(--g-green)',
   ONLINE: 'var(--g-green)',
+  RUNNING: 'var(--g-green)',
   OFFLINE: 'var(--g-red)',
+  FAILED: 'var(--g-red)',
   MAINTENANCE: 'var(--g-orange)',
   ARCHIVED: 'var(--g-gray)',
+  STOPPED: 'var(--g-gray)',
 };
 
 export function StatusBadge({ status }: { status: string }) {
