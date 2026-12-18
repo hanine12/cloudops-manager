@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateEnvironmentDto } from './dto/create-environment.dto.js';
 import type { QueryEnvironmentsDto } from './dto/query-environments.dto.js';
 
