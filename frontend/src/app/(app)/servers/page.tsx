@@ -1,13 +1,11 @@
 'use client';
 
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
+import { DeleteButton } from '@/components/delete-button';
 import { Pagination } from '@/components/pagination';
+import { ServerFormDialog } from '@/components/server-form';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/states';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -22,13 +20,13 @@ import type { Paginated, Server } from '@/lib/types';
 const PAGE_SIZE = 10;
 
 export default function ServersPage() {
-  const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Server | null>(null);
   const debouncedSearch = useDebounce(search);
 
   const { data, isPending, isFetching, error, refetch } = useQuery({
@@ -47,28 +45,9 @@ export default function ServersPage() {
     placeholderData: keepPreviousData,
   });
 
-  const remove = useMutation({
-    mutationFn: (id: number) => api.delete(`/servers/${id}`),
-    onSuccess: () => {
-      setActionError(null);
-      if ((data?.data.length ?? 0) <= 1 && page > 1) setPage(page - 1);
-      queryClient.invalidateQueries({ queryKey: ['servers'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['count'] });
-    },
-    onError: (err) => setActionError(errorMessage(err)),
-  });
-
-  function onDelete(server: Server) {
-    if (
-      !window.confirm(
-        `Delete server "${server.name}" and its applications? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
-    setActionError(null);
-    remove.mutate(server.id);
+  // If we just deleted the last row of a page, step back one page.
+  function afterDelete() {
+    if ((data?.data.length ?? 0) <= 1 && page > 1) setPage(page - 1);
   }
 
   const showActions = canWrite(user?.role) || canDelete(user?.role);
@@ -105,7 +84,14 @@ export default function ServersPage() {
           <tbody className="divide-y">
             {data.data.map((server) => (
               <tr key={server.id}>
-                <td className="px-4 py-3 font-medium">{server.name}</td>
+                <td className="px-4 py-3 font-medium">
+                  <Link
+                    href={`/servers/${server.id}`}
+                    className="hover:text-primary hover:underline"
+                  >
+                    {server.name}
+                  </Link>
+                </td>
                 <td className="px-4 py-3">{server.project.name}</td>
                 <td className="px-4 py-3">
                   {server.provider}
@@ -131,21 +117,21 @@ export default function ServersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          disabled
-                          title="Edit form arrives in v0.2"
+                          onClick={() => {
+                            setEditing(server);
+                            setFormOpen(true);
+                          }}
                         >
                           Edit
                         </Button>
                       )}
                       {canDelete(user?.role) && (
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          disabled={remove.isPending}
-                          onClick={() => onDelete(server)}
-                        >
-                          Delete
-                        </Button>
+                        <DeleteButton
+                          path={`/servers/${server.id}`}
+                          title="Delete server"
+                          message={`Delete server "${server.name}" and its applications? This cannot be undone.`}
+                          onDeleted={afterDelete}
+                        />
                       )}
                     </div>
                   </td>
@@ -168,7 +154,12 @@ export default function ServersPage() {
           </p>
         </div>
         {canWrite(user?.role) && (
-          <Button disabled title="Create form arrives in v0.2">
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
             New server
           </Button>
         )}
@@ -201,17 +192,17 @@ export default function ServersPage() {
         </select>
       </div>
 
-      {actionError && (
-        <p role="alert" className="text-sm text-red-600">
-          {actionError}
-        </p>
-      )}
-
       {content}
 
       {data && (
         <Pagination meta={data.meta} onPageChange={setPage} disabled={isFetching} />
       )}
+
+      <ServerFormDialog
+        open={formOpen}
+        server={editing}
+        onClose={() => setFormOpen(false)}
+      />
     </div>
   );
 }
