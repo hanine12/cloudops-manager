@@ -85,7 +85,13 @@ describe('AuthService', () => {
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.create.mockResolvedValue(createdUser);
 
-      await service.register({ ...dto, role: 'ADMIN' } as unknown as RegisterDto);
+      const maliciousDto: RegisterDto & { role: string } = {
+        email: dto.email,
+        name: dto.name,
+        password: dto.password,
+        role: 'ADMIN',
+      };
+      await service.register(maliciousDto);
 
       const data = prisma.user.create.mock.calls[0][0].data;
       expect(data).not.toHaveProperty('role');
@@ -160,7 +166,7 @@ describe('AuthService', () => {
       prisma.user.findUnique.mockResolvedValue(storedUser());
 
       await expect(
-        service.login({ ...dto, password: 'WrongPassword!' }),
+        service.login({ email: dto.email, password: 'WrongPassword!' }),
       ).rejects.toThrow('Invalid credentials');
       expect(jwt.sign).not.toHaveBeenCalled();
     });

@@ -35,7 +35,7 @@ The first start takes a few minutes. The database schema is created and the demo
 |---|---|
 | Web app | http://localhost:3000 |
 | API | http://localhost:4000 |
-| Swagger (API docs) | http://localhost:4000/api |
+| Swagger (API docs) | http://localhost:4000/api/docs |
 
 Demo accounts (password for all three: `Password123!`):
 

@@ -57,3 +57,17 @@ export const IconLogout = (props: IconProps) => (
     <path d="M21 12H9" />
   </Icon>
 );
+export const IconApp = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+    <path d="m3 8 9 5 9-5M12 13v8" />
+  </Icon>
+);
+export const IconTeam = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+    <circle cx="17" cy="9" r="2.5" />
+    <path d="M17 14.5a5 5 0 0 1 4.5 5" />
+  </Icon>
+);

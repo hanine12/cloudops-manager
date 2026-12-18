@@ -9,6 +9,8 @@ import { ApplicationsModule } from './applications/applications.module.js';
 import { MonitoringModule } from './monitoring/monitoring.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { SecurityModule } from './common/security/security.module.js';
+import { EnvironmentsModule } from './environments/environments.module.js';
+import { TeamsModule } from './teams/teams.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -21,6 +23,8 @@ import { SecurityModule } from './common/security/security.module.js';
     MonitoringModule,
     AlertsModule,
     SecurityModule,
+    EnvironmentsModule,
+    TeamsModule,
   ],
 })
 export class AppModule {}
