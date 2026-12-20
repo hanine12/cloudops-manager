@@ -1,5 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { SampleLite } from '../alerts/alerts.logic.js';
+import { AlertsService } from '../alerts/alerts.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateMetricDto } from './dto/create-metric.dto.js';
 import { QueryMetricsDto } from './dto/query-metrics.dto.js';
@@ -22,10 +24,15 @@ export interface AvailabilityRow {
 
 @Injectable()
 export class MonitoringService {
+  private readonly logger = new Logger(MonitoringService.name);
+
   // Last simulated values per server, so the curves are continuous.
   private readonly simulated = new Map<number, Sample>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly alerts: AlertsService,
+  ) {}
 
   // ---------- reading ----------
 
@@ -115,13 +122,17 @@ export class MonitoringService {
   // A sample pushed by hand (or later by a real agent).
   async record(serverId: number, dto: CreateMetricDto) {
     await this.assertServer(serverId);
-    return this.prisma.metric.create({
+    const metric = await this.prisma.metric.create({
       data: {
         serverId,
         cpuUsage: dto.cpuUsage,
         ramUsage: dto.ramUsage,
       },
     });
+    await this.checkAlerts([
+      { serverId, cpu: dto.cpuUsage, ram: dto.ramUsage },
+    ]);
+    return metric;
   }
 
   // One simulation round: a new sample for every ONLINE server.
@@ -149,6 +160,15 @@ export class MonitoringService {
     });
 
     await this.prisma.metric.createMany({ data });
+
+    // The alert check runs right after the samples are saved.
+    await this.checkAlerts(
+      data.map((d) => ({
+        serverId: d.serverId,
+        cpu: d.cpuUsage,
+        ram: d.ramUsage,
+      })),
+    );
     return data.length;
   }
 
@@ -162,6 +182,18 @@ export class MonitoringService {
   }
 
   // ---------- helpers ----------
+
+  // A failing alert check must never lose or block a sample that is already saved.
+  private async checkAlerts(samples: SampleLite[]) {
+    try {
+      await this.alerts.evaluate(samples);
+    } catch (error) {
+      this.logger.error(
+        'Alert evaluation failed',
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+  }
 
   private async assertServer(id: number) {
     const server = await this.prisma.server.findUnique({
