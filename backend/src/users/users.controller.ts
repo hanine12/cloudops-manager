@@ -8,16 +8,16 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
-import { UsersService } from './users.service.js';
+import { UsersService } from './users.service.js'
 
 @ApiTags('users')
 @ApiBearerAuth()
-@Roles(Role.ADMIN) // applies to every route in this controller
+@Roles(Role.ADMIN) // applies to every route in this controller, unless a route overrides it
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -30,6 +30,15 @@ export class UsersController {
   @Get()
   findAll() {
     return this.usersService.findAll();
+  }
+
+  // Declared BEFORE ":id", otherwise "options" would be read as an id.
+  // A route-level @Roles overrides the class-level one.
+  @ApiOperation({ summary: 'Light user list for pickers (Admin and DevOps)' })
+  @Roles(Role.ADMIN, Role.DEVOPS)
+  @Get('options')
+  findOptions() {
+    return this.usersService.findOptions();
   }
 
   @Get(':id')
