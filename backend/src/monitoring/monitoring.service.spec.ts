@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { MonitoringService } from './monitoring.service.js';
-
+import type { AlertsService } from '../alerts/alerts.service.js';
 describe('MonitoringService', () => {
   // Fake Prisma: no database, each test sets what it returns.
   const prisma = {
@@ -15,7 +15,7 @@ describe('MonitoringService', () => {
     },
     $queryRaw: vi.fn(),
   };
-
+  const alerts = { evaluate: vi.fn() };
   const NOW = new Date('2026-01-01T10:10:00.000Z');
   const server = { id: 3, name: 'web-01', status: 'ONLINE' };
 
@@ -25,7 +25,10 @@ describe('MonitoringService', () => {
     vi.resetAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(NOW); // a frozen clock makes every date predictable
-    service = new MonitoringService(prisma as unknown as PrismaService);
+    service = new MonitoringService(
+      prisma as unknown as PrismaService,
+      alerts as unknown as AlertsService,
+    );
   });
 
   afterEach(() => {
