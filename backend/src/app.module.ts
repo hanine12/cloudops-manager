@@ -11,6 +11,7 @@ import { AlertsModule } from './alerts/alerts.module.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { EnvironmentsModule } from './environments/environments.module.js';
 import { TeamsModule } from './teams/teams.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -25,6 +26,7 @@ import { TeamsModule } from './teams/teams.module.js';
     SecurityModule,
     EnvironmentsModule,
     TeamsModule,
+    ScheduleModule.forRoot(),
   ],
 })
 export class AppModule {}
