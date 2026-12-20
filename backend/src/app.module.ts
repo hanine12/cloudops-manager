@@ -11,6 +11,7 @@ import { AlertsModule } from './alerts/alerts.module.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { EnvironmentsModule } from './environments/environments.module.js';
 import { TeamsModule } from './teams/teams.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     SecurityModule,
     EnvironmentsModule,
     TeamsModule,
+    DashboardModule,
     ScheduleModule.forRoot(),
   ],
 })
