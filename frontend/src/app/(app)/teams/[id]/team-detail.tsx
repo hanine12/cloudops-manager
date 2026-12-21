@@ -42,9 +42,6 @@ export function TeamDetail() {
   const id = Number(params.id);
   const { data: user } = useCurrentUser();
 
-  // GET /users is Admin-only on the API, so only an Admin can pick a user.
-  const isAdmin = user?.role === 'ADMIN';
-
   const [editOpen, setEditOpen] = useState(false);
   const [memberUserId, setMemberUserId] = useState('');
   const [roleInTeam, setRoleInTeam] = useState('');
@@ -55,10 +52,12 @@ export function TeamDetail() {
     queryFn: async () => (await api.get<Team>(`/teams/${id}`)).data,
   });
 
+  // GET /users/options is open to Admin and DevOps: the same people who can
+  // add members. It returns only id, name, email and role.
   const users = useQuery({
     queryKey: ['users', 'options'],
-    enabled: isAdmin,
-    queryFn: async () => (await api.get<UserOption[]>('/users')).data,
+    enabled: canWrite(user?.role),
+    queryFn: async () => (await api.get<UserOption[]>('/users/options')).data,
   });
 
   const projects = useQuery({
@@ -201,7 +200,7 @@ export function TeamDetail() {
             </div>
           )}
 
-          {isAdmin ? (
+          {canWrite(user?.role) && (
             <form
               onSubmit={onAddMember}
               className="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -241,14 +240,8 @@ export function TeamDetail() {
                 {addMember.isPending ? 'Adding…' : 'Add'}
               </Button>
             </form>
-          ) : (
-            canWrite(user?.role) && (
-              <p className="text-xs text-muted-foreground">
-                Only an Admin can pick users to add, because the user list is
-                restricted to Admins.
-              </p>
-            )
           )}
+          {users.isError && <FormError message={errorMessage(users.error)} />}
           {addMember.isError && <FormError message={errorMessage(addMember.error)} />}
         </div>
       </Panel>
