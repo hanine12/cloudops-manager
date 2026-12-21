@@ -4,9 +4,11 @@ const COLORS: Record<string, string> = {
   ACTIVE: 'var(--g-green)',
   ONLINE: 'var(--g-green)',
   RUNNING: 'var(--g-green)',
+  RESOLVED: 'var(--g-green)',
   OFFLINE: 'var(--g-red)',
   FAILED: 'var(--g-red)',
   MAINTENANCE: 'var(--g-orange)',
+  OPEN: 'var(--g-orange)',
   ARCHIVED: 'var(--g-gray)',
   STOPPED: 'var(--g-gray)',
 };
