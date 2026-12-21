@@ -12,6 +12,9 @@ const ROOTS = [
   'applications',
   'teams',
   'team',
+  'alerts',
+  'alert-rules',
+  'dashboard',
   'count',
 ];
 
