@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { Brand } from '@/components/brand';
 import {
   IconApp,
+  IconBell,
   IconDashboard,
   IconLogout,
   IconMenu,
@@ -23,6 +24,7 @@ const NAV = [
   { href: '/projects', label: 'Projects', Icon: IconProject },
   { href: '/servers', label: 'Servers', Icon: IconServer },
   { href: '/applications', label: 'Applications', Icon: IconApp },
+  { href: '/alerts', label: 'Alerts', Icon: IconBell },
   { href: '/teams', label: 'Teams', Icon: IconTeam },
 ];
 
