@@ -1,0 +1,63 @@
+name: cloudops
+
+# Production stack: it runs the images that GitHub Actions published to GHCR.
+# Nothing is built here. On the VM this file is saved as docker-compose.yml
+# next to a .env file that holds the secrets (it is never committed).
+
+services:
+  # ---------- PostgreSQL in a container, data kept in a named volume ----------
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cloudops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-cloudops}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No "ports": the database is only reachable from the other containers.
+
+  # ---------- One-shot job: apply migrations, then seed if the database is empty ----------
+  migrate:
+    image: ghcr.io/hanine12/cloudops-backend:${IMAGE_TAG:-latest}
+    command: ["sh", "-c", "npx prisma migrate deploy && node docker/seed-if-empty.mjs"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cloudops}?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------- NestJS API ----------
+  api:
+    image: ghcr.io/hanine12/cloudops-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cloudops}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      PORT: "4000"
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in .env}
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # ---------- Next.js frontend ----------
+  web:
+    image: ghcr.io/hanine12/cloudops-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
