@@ -1,4 +1,4 @@
-name: Publish images
+name: Publish and deploy
 
 on:
   push:
@@ -56,3 +56,75 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    name: Deploy to AWS
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # Two deployments never run at the same time.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      EC2_USER: ${{ secrets.EC2_USER }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # A version tag deploys that version, a push to main deploys "latest".
+      - name: Choose the image tag
+        id: tag
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+
+      - name: Copy the compose file to the VM
+        run: scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes docker-compose.prod.yml "$EC2_USER@$EC2_HOST:cloudops/docker-compose.yml"
+
+      - name: Pull the new images and restart
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$EC2_USER@$EC2_HOST" bash -s -- "$IMAGE_TAG" <<'REMOTE'
+          set -euo pipefail
+          cd ~/cloudops
+          sed -i '/^IMAGE_TAG=/d' .env
+          echo "IMAGE_TAG=$1" >> .env
+          docker compose pull
+          docker compose up -d --no-build --remove-orphans
+          docker image prune -f
+          docker compose ps
+          REMOTE
+
+      - name: Check that the app answers
+        run: |
+          for i in $(seq 1 30); do
+            web=$(curl -s -o /dev/null -w '%{http_code}' "http://$EC2_HOST:3000/login" || true)
+            api=$(curl -s -o /dev/null -w '%{http_code}' "http://$EC2_HOST:4000/api/docs" || true)
+            echo "web=$web api=$api"
+            if [ "$web" = "200" ] && [ "$api" = "200" ]; then exit 0; fi
+            sleep 4
+          done
+          echo "The app did not answer in time"
+          exit 1
+
+      - name: Show the container logs if something failed
+        if: failure()
+        run: ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$EC2_USER@$EC2_HOST" "cd ~/cloudops && docker compose ps && docker compose logs --tail 40" || true
