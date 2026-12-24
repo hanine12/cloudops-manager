@@ -1,12 +1,25 @@
 import axios from 'axios';
 import { clearToken, getToken } from './token';
 
-export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000',
-});
+// Where the API lives. In order:
+// 1. NEXT_PUBLIC_API_URL, when it was set at build time (local development);
+// 2. otherwise the host of the page itself, on port 4000, decided in the browser.
+// The second rule lets ONE Docker image run on localhost and on an AWS address
+// without being rebuilt.
+function apiBaseUrl(): string {
+  const fixed = process.env.NEXT_PUBLIC_API_URL;
+  if (fixed) return fixed;
+  if (typeof window !== 'undefined') {
+    return `${window.location.protocol}//${window.location.hostname}:4000`;
+  }
+  return 'http://localhost:4000';
+}
 
-// Send the JWT on every request when the user is logged in.
+export const api = axios.create();
+
+// Set the address and send the JWT on every request when the user is logged in.
 api.interceptors.request.use((config) => {
+  config.baseURL = apiBaseUrl();
   const token = getToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
