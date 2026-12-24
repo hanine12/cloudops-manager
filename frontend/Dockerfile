@@ -13,7 +13,7 @@ WORKDIR /app
 
 # NEXT_PUBLIC_* values are written into the JavaScript at BUILD time,
 # so the API address must be given here, not when the container starts.
-ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+ARG NEXT_PUBLIC_API_URL=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 

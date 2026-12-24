@@ -87,3 +87,88 @@ export interface Team {
   members?: TeamMember[];
   assignments?: TeamAssignment[];
 }
+
+export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type MetricType = 'CPU' | 'RAM';
+export type AlertStatus = 'OPEN' | 'RESOLVED';
+
+export interface UsagePoint {
+  timestamp: string; // ISO date, start of the bucket
+  cpu: number;
+  ram: number;
+}
+
+export interface MetricsResponse {
+  serverId: number;
+  minutes: number;
+  bucketSeconds: number;
+  points: UsagePoint[];
+  latest: { timestamp: string; cpu: number; ram: number } | null;
+}
+
+export interface UptimeResponse {
+  serverId: number;
+  hours: number;
+  status: ServerStatus;
+  availability: number | null; // null = no data
+  upMinutes: number;
+  totalMinutes: number;
+  firstSampleAt: string | null;
+  lastSampleAt: string | null;
+}
+
+export interface AlertRule {
+  id: number;
+  serverId: number;
+  metric: MetricType;
+  threshold: number;
+  severity: Severity;
+  server: { id: number; name: string };
+  _count: { alerts: number };
+}
+
+export interface Alert {
+  id: number;
+  ruleId: number;
+  serverId: number;
+  severity: Severity;
+  message: string;
+  status: AlertStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+  server: { id: number; name: string };
+  rule: { id: number; metric: MetricType; threshold: number };
+}
+
+export interface DashboardSummary {
+  generatedAt: string;
+  filters: { projectId: number | null; hours: number };
+  counts: {
+    projects: { total: number; active: number; archived: number };
+    servers: { total: number; online: number; offline: number; maintenance: number };
+    applications: { total: number; running: number; stopped: number; failed: number };
+  };
+  alerts: {
+    open: number;
+    bySeverity: Record<Severity, number>;
+    recent: {
+      id: number;
+      severity: Severity;
+      status: AlertStatus;
+      message: string;
+      createdAt: string;
+      server: { id: number; name: string };
+    }[];
+  };
+  usage: { windowMinutes: number; cpu: number | null; ram: number | null };
+  history: { bucketSeconds: number; points: UsagePoint[] };
+  availability: {
+    average: number | null;
+    servers: {
+      serverId: number;
+      name: string;
+      status: ServerStatus;
+      availability: number | null;
+    }[];
+  };
+}
