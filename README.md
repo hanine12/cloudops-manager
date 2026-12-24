@@ -70,3 +70,15 @@ IMAGE_TAG=0.1.0 docker compose up -d --no-build
 - Every pull request runs: backend lint, tests and build, frontend lint and build, and a Docker smoke test that starts the whole stack and logs in.
 - Merging to `main` builds and publishes the backend and frontend images to `ghcr.io/hanine12`.
 - Releases are tagged `vX.Y.Z`.
+
+## Architecture
+
+![CloudOps Manager on AWS](docs/images/architecture.png)
+
+- Code lives on GitHub. Every pull request runs lint, tests, build and a Docker smoke test.
+- A merge to `main` builds the images, publishes them to GitHub Container Registry and deploys them to one AWS EC2 VM over SSH.
+- The VM sits in a public subnet of a VPC behind an internet gateway, with an Elastic IP. The security group opens ports 22, 3000 and 4000 only.
+- The VM runs `docker-compose.prod.yml`: web (Next.js), api (NestJS), a one-shot migration job and PostgreSQL in a container whose data lives in a Docker volume on the EBS disk.
+- The database has no published port: only the API container can reach it.
+
+Live demo: http://http://52.3.95.30:3000 (reachable only while the Learner Lab session is running).
