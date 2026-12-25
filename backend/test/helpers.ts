@@ -79,9 +79,9 @@ export function as(app: INestApplication<App>, token?: string) {
 
   return {
     get: (url: string) => withAuth(request(app.getHttpServer()).get(url)),
-    post: (url: string, body?: unknown) =>
+    post: (url: string, body?: string | object) =>
       withAuth(request(app.getHttpServer()).post(url).send(body)),
-    patch: (url: string, body?: unknown) =>
+    patch: (url: string, body?: string | object) =>
       withAuth(request(app.getHttpServer()).patch(url).send(body)),
     delete: (url: string) =>
       withAuth(request(app.getHttpServer()).delete(url)),
