@@ -46,11 +46,38 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
-        run: npm test
 
       - name: Build
         run: npm run build
+
+      - name: Unit tests with coverage
+        run: |
+          npm run test:cov -- \
+            --coverage.reporter=text \
+            --coverage.reporter=json-summary \
+            --coverage.reporter=html \
+            "--coverage.include=src/**/*.ts"
+
+      - name: Show the coverage on the run page
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            {
+              echo "### Backend unit test coverage"
+              echo
+              echo "| Metric | Covered | Total | Percent |"
+              echo "|---|---|---|---|"
+              jq -r '.total | to_entries[] | select(.key != "branchesTrue") | "| \(.key) | \(.value.covered) | \(.value.total) | \(.value.pct)% |"' coverage/coverage-summary.json
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the HTML coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage
+          retention-days: 14
 
   frontend:
     name: Frontend CI
