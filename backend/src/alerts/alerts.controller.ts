@@ -33,17 +33,20 @@ export class AlertsController {
     return this.alertsService.findRules(query);
   }
 
+  @ApiOperation({ summary: 'Get one alert rule' })
   @Get('rules/:id')
   findRule(@Param('id', ParseIntPipe) id: number) {
     return this.alertsService.findRule(id);
   }
 
+  @ApiOperation({ summary: 'Create an alert rule' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Post('rules')
   createRule(@Body() dto: CreateAlertRuleDto) {
     return this.alertsService.createRule(dto);
   }
 
+  @ApiOperation({ summary: 'Update an alert rule' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Patch('rules/:id')
   updateRule(
@@ -68,6 +71,7 @@ export class AlertsController {
     return this.alertsService.findAlerts(query);
   }
 
+  @ApiOperation({ summary: 'Get one incident' })
   @Get(':id')
   findAlert(@Param('id', ParseIntPipe) id: number) {
     return this.alertsService.findAlert(id);

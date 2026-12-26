@@ -9,7 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { AddMemberDto } from './dto/add-member.dto.js';
@@ -26,28 +26,33 @@ export class TeamsController {
   constructor(private readonly teamsService: TeamsService) {}
 
   // No @Roles on reads: any logged-in user (Viewer included) can read.
+  @ApiOperation({ summary: 'List teams' })
   @Get()
   findAll(@Query() query: QueryTeamsDto) {
     return this.teamsService.findAll(query);
   }
 
+  @ApiOperation({ summary: 'Get one team' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.teamsService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Create a team' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Post()
   create(@Body() dto: CreateTeamDto) {
     return this.teamsService.create(dto);
   }
 
+  @ApiOperation({ summary: 'Update a team' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTeamDto) {
     return this.teamsService.update(id, dto);
   }
 
+  @ApiOperation({ summary: 'Delete a team' })
   @Roles(Role.ADMIN)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
@@ -56,6 +61,7 @@ export class TeamsController {
 
   // ---------- members ----------
 
+  @ApiOperation({ summary: 'Add a member to a team' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Post(':id/members')
   addMember(
@@ -65,6 +71,7 @@ export class TeamsController {
     return this.teamsService.addMember(id, dto);
   }
 
+  @ApiOperation({ summary: 'Remove a member from a team' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Delete(':id/members/:userId')
   removeMember(
@@ -76,6 +83,7 @@ export class TeamsController {
 
   // ---------- project assignments ----------
 
+  @ApiOperation({ summary: 'Assign a project to a team' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Post(':id/projects')
   assignProject(
@@ -85,6 +93,7 @@ export class TeamsController {
     return this.teamsService.assignProject(id, dto);
   }
 
+  @ApiOperation({ summary: 'Unassign a project from a team' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Delete(':id/projects/:projectId')
   unassignProject(

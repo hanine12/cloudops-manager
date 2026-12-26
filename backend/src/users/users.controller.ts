@@ -22,11 +22,13 @@ import { UsersService } from './users.service.js'
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @ApiOperation({ summary: 'Create a user' })
   @Post()
   create(@Body() dto: CreateUserDto) {
     return this.usersService.create(dto);
   }
 
+  @ApiOperation({ summary: 'List users' })
   @Get()
   findAll() {
     return this.usersService.findAll();
@@ -41,11 +43,13 @@ export class UsersController {
     return this.usersService.findOptions();
   }
 
+  @ApiOperation({ summary: 'Get one user' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.usersService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Update a user' })
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -54,6 +58,7 @@ export class UsersController {
     return this.usersService.update(id, dto);
   }
 
+  @ApiOperation({ summary: 'Delete a user' })
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.usersService.remove(id);

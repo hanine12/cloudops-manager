@@ -9,7 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { CreateServerDto } from './dto/create-server.dto.js';
@@ -24,22 +24,26 @@ export class ServersController {
   constructor(private readonly serversService: ServersService) {}
 
   // No @Roles on reads: any logged-in user (Viewer included) can read.
+  @ApiOperation({ summary: 'List servers with search, filters and pagination' })
   @Get()
   findAll(@Query() query: QueryServersDto) {
     return this.serversService.findAll(query);
   }
 
+  @ApiOperation({ summary: 'Get one server' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.serversService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Add a server to a project' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Post()
   create(@Body() dto: CreateServerDto) {
     return this.serversService.create(dto);
   }
 
+  @ApiOperation({ summary: 'Update a server' })
   @Roles(Role.ADMIN, Role.DEVOPS)
   @Patch(':id')
   update(
@@ -49,6 +53,7 @@ export class ServersController {
     return this.serversService.update(id, dto);
   }
 
+  @ApiOperation({ summary: 'Delete a server' })
   @Roles(Role.ADMIN)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
