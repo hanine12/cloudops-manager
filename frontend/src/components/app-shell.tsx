@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t px-4 py-3 text-[11px] text-muted-foreground">
-          CloudOps Manager v0.1.0
+          CloudOps Manager v1.0.1
         </div>
       </aside>
 
