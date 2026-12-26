@@ -2,6 +2,23 @@
 
 ![CI](https://github.com/hanine12/cloudops-manager/actions/workflows/ci.yml/badge.svg)
 
+A web platform to manage cloud projects, servers and applications, watch CPU and RAM, and handle alerts.
+
+**Stack:** Next.js, NestJS, TypeScript, Prisma, PostgreSQL, Docker, GitHub Actions, AWS EC2.
+
+**Features:** JWT login with three roles, projects and environments, teams, servers, applications, monitoring charts, alert rules and incidents, dashboard.
+
+## Documentation
+
+- [User needs](docs/01-user-needs.md)
+- [Architecture](docs/02-architecture.md)
+- [Data model](docs/03-data-model.md)
+- [Use cases](docs/04-use-cases.md)
+- [User guide](docs/05-user-guide.md)
+- [Security check](docs/06-security-check.md)
+- [API and data model proof](docs/07-api-proof.md)
+- [Diagrams](docs/08-diagrams.md)
+
 ## Run with Docker
 
 The whole platform (PostgreSQL, API and web app) starts with one command. You only need Docker.
@@ -65,9 +82,21 @@ IMAGE_TAG=0.1.0 docker compose pull
 IMAGE_TAG=0.1.0 docker compose up -d --no-build
 ```
 
+## Tests
+
+Run these in the `backend` folder (Node.js 26, after `npm ci` and `npx prisma generate`):
+
+```bash
+npm test                 # unit tests
+npm run test:cov         # unit tests with coverage
+npm run test:e2e:local   # integration tests (Windows PowerShell and Docker)
+```
+
+The API also has a public health check: `GET /health`.
+
 ## CI/CD
 
-- Every pull request runs: backend lint, tests and build, frontend lint and build, and a Docker smoke test that starts the whole stack and logs in.
+- Every pull request runs: backend lint, tests and build, backend integration tests, frontend lint and build, and a Docker smoke test that starts the whole stack and logs in.
 - Merging to `main` builds and publishes the backend and frontend images to `ghcr.io/hanine12`.
 - Releases are tagged `vX.Y.Z`.
 
@@ -81,4 +110,4 @@ IMAGE_TAG=0.1.0 docker compose up -d --no-build
 - The VM runs `docker-compose.prod.yml`: web (Next.js), api (NestJS), a one-shot migration job and PostgreSQL in a container whose data lives in a Docker volume on the EBS disk.
 - The database has no published port: only the API container can reach it.
 
-Live demo: http://http://52.3.95.30:3000 (reachable only while the Learner Lab session is running).
+Live demo: http://52.3.95.30:3000 (reachable only while the Learner Lab session is running).
