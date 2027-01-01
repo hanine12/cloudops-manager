@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
   packages: write
-  id-token: write
-
-env:
-  AWS_REGION: us-east-1
 
 concurrency:
   group: cloudops-deploy
@@ -64,69 +60,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
-
-  deploy:
-    name: Refresh CloudOps instances
-    runs-on: ubuntu-latest
-    needs: publish
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    timeout-minutes: 45
-    steps:
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Refresh application and worker instances
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          for logical_id in WorkerGroup AppGroup; do
-            asg_name=$(aws cloudformation describe-stack-resource \
-              --stack-name cloudops \
-              --logical-resource-id "$logical_id" \
-              --query "StackResourceDetail.PhysicalResourceId" \
-              --output text)
-
-            if [ -z "$asg_name" ] || [ "$asg_name" = "None" ]; then
-              echo "Could not find ASG for $logical_id"
-              exit 1
-            fi
-
-            echo "Starting instance refresh for $asg_name"
-            refresh_id=$(aws autoscaling start-instance-refresh \
-              --auto-scaling-group-name "$asg_name" \
-              --preferences '{"MinHealthyPercentage":50}' \
-              --query "InstanceRefreshId" \
-              --output text)
-
-            while true; do
-              status=$(aws autoscaling describe-instance-refreshes \
-                --auto-scaling-group-name "$asg_name" \
-                --instance-refresh-ids "$refresh_id" \
-                --query "InstanceRefreshes[0].Status" \
-                --output text)
-
-              echo "$asg_name refresh status: $status"
-              case "$status" in
-                Successful)
-                  break
-                  ;;
-                Failed|Cancelled|RollbackSuccessful|RollbackFailed)
-                  echo "Instance refresh failed or was cancelled"
-                  aws autoscaling describe-instance-refreshes \
-                    --auto-scaling-group-name "$asg_name" \
-                    --instance-refresh-ids "$refresh_id" \
-                    --query "InstanceRefreshes[0].{Status:Status,Reason:StatusReason,Percentage:PercentageComplete}" \
-                    --output table
-                  exit 1
-                  ;;
-                *)
-                  sleep 30
-                  ;;
-              esac
-            done
-
-          done
