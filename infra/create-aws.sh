@@ -65,13 +65,13 @@ Resources:
     Properties: { VpcId: !Ref VpcId }
   PrivateA:
     Type: AWS::EC2::Subnet
-    Properties: { VpcId: !Ref VpcId, CidrBlock: 172.31.128.0/24, AvailabilityZone: !Sub '${AWS::Region}a' }
+    Properties: { VpcId: !Ref VpcId, CidrBlock: 172.31.200.0/24, AvailabilityZone: !Sub '${AWS::Region}a' }
   PrivateRouteA:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties: { SubnetId: !Ref PrivateA, RouteTableId: !Ref PrivateRoutes }
   PrivateB:
     Type: AWS::EC2::Subnet
-    Properties: { VpcId: !Ref VpcId, CidrBlock: 172.31.129.0/24, AvailabilityZone: !Sub '${AWS::Region}b' }
+    Properties: { VpcId: !Ref VpcId, CidrBlock: 172.31.201.0/24, AvailabilityZone: !Sub '${AWS::Region}b' }
   PrivateRouteB:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties: { SubnetId: !Ref PrivateB, RouteTableId: !Ref PrivateRoutes }
@@ -171,6 +171,14 @@ Resources:
             echo "JWT_SECRET=$JWT" >> .env
             echo "FRONTEND_URL=http://${Alb.DNSName}" >> .env
             docker compose up -d
+            cat > update.sh << 'SH'
+            cd /opt/cloudops
+            docker compose pull -q || exit 1
+            new=$(docker images -q --no-trunc --filter 'reference=ghcr.io/hanine12/*:latest')
+            [ "$new" = "$(cat .deployed 2>/dev/null)" ] && exit 0
+            docker compose up -d && echo "$new" > .deployed && docker image prune -f
+            SH
+            echo '*/5 * * * * root flock -n /tmp/cloudops.lock bash /opt/cloudops/update.sh' > /etc/cron.d/cloudops
   WorkerTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
@@ -219,6 +227,14 @@ Resources:
             echo "DATABASE_URL=postgresql://cloudops:$PASS@${Db.Endpoint.Address}:5432/cloudops?schema=public&sslmode=require" > .env
             echo "JWT_SECRET=$JWT" >> .env
             docker compose up -d
+            cat > update.sh << 'SH'
+            cd /opt/cloudops
+            docker compose pull -q || exit 1
+            new=$(docker images -q --no-trunc --filter 'reference=ghcr.io/hanine12/*:latest')
+            [ "$new" = "$(cat .deployed 2>/dev/null)" ] && exit 0
+            docker compose up -d && echo "$new" > .deployed && docker image prune -f
+            SH
+            echo '*/5 * * * * root flock -n /tmp/cloudops.lock bash /opt/cloudops/update.sh' > /etc/cron.d/cloudops
   WorkerGroup:
     Type: AWS::AutoScaling::AutoScalingGroup
     Properties:
